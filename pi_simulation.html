@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초등 6학년을 위한 원주율(π) 시뮬레이터</title>
+    <style>
+        :root {
+            --primary-color: #1e293b;
+            --diameter-color: #0ea5e9; /* 지름: 파란색 */
+            --circumference-color: #ef4444; /* 원주: 빨간색 */
+            --pi-color: #10b981; /* 원주율: 초록색 */
+            --bg-color: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background: white;
+            max-width: 950px;
+            width: 100%;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 35px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #0f172a;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        /* 슬라이더 박스 스타일 */
+        .control-panel {
+            background: #f1f5f9;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .slider-label {
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .slider-label span.value {
+            color: var(--diameter-color);
+            font-size: 1.6rem;
+            background: white;
+            padding: 2px 12px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .huge-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            max-width: 600px;
+            height: 15px;
+            border-radius: 10px;
+            background: #cbd5e1;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .huge-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--diameter-color);
+            box-shadow: 0 0 10px rgba(0,0,0,0.2);
+            transition: transform 0.1s;
+        }
+
+        .huge-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* 버튼 스타일 */
+        .btn-group {
+            margin-bottom: 25px;
+        }
+
+        .btn {
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 12px 35px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .btn-roll {
+            background-color: var(--circumference-color);
+            color: white;
+        }
+        .btn-roll:hover {
+            background-color: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-reset {
+            background-color: #64748b;
+            color: white;
+        }
+        .btn-reset:hover {
+            background-color: #475569;
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            background-color: #cbd5e1;
+            color: #94a3b8;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 시뮬레이션 캔버스 영역 */
+        .simulation-box {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: #ffffff;
+            overflow-x: auto;
+            margin-bottom: 35px;
+        }
+
+        svg {
+            display: block;
+            margin: 0 auto;
+            background: #fafafa;
+        }
+
+        /* 결과 대형 수식 보드 */
+        .result-board {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            background: #0f172a;
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            flex-wrap: wrap;
+        }
+
+        .color-d { color: var(--diameter-color); }
+        .color-c { color: var(--circumference-color); }
+        .color-p { color: var(--pi-color); }
+
+        .math-block {
+            background: rgba(255,255,255,0.05);
+            padding: 5px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .highlight-pi {
+            font-size: 2.2rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); text-shadow: 0 0 15px rgba(16, 185, 129, 0.6); }
+            100% { transform: scale(1); }
+        }
+
+        /* 초등학생 눈높이 가이드 안내 */
+        .guide-text {
+            margin-top: 25px;
+            padding: 20px;
+            background: #eff6ff;
+            border-left: 5px solid #3b82f6;
+            border-radius: 0 12px 12px 0;
+            text-align: left;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .guide-text ul {
+            margin: 5px 0 0 0;
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>원주율(π)은 왜 항상 3.14일까?</h1>
+        <div class="subtitle">슬라이더로 원의 크기를 바꾸고, 바닥에 굴려보며 원의 둘레와 지름의 비밀을 풀어보세요!</div>
+
+        <!-- 1. 조작부 (슬라이더 바) -->
+        <div class="control-panel">
+            <div class="slider-label">
+                <span>원 바꾸기 ➡️ <strong class="color-d">원의 지름(폭)</strong> :</span>
+                <span class="value" id="diameter-val">100cm</span>
+            </div>
+            <input type="range" id="diameter-slider" class="huge-slider" min="60" max="150" value="100">
+        </div>
+
+        <!-- 2. 작동 버튼 -->
+        <div class="btn-group">
+            <button class="btn btn-roll" id="btn-roll" onclick="startRolling()">🔴 바닥에 한 바퀴 굴려보기</button>
+            <button class="btn btn-reset" id="btn-reset" onclick="resetSimulation()">제자리로 돌리기</button>
+        </div>
+
+        <!-- 3. 그래픽 시뮬레이션 화면 (SVG) -->
+        <div class="simulation-box">
+            <svg id="sim-svg" width="900" height="320">
+                <!-- 바닥선 (자) -->
+                <line x1="10" y1="220" x2="890" y2="220" stroke="#94a3b8" stroke-width="4" />
+                
+                <!-- 자 눈금 및 숫자 표시 그룹 -->
+                <g id="ruler-ticks"></g>
+
+                <!-- 펼쳐지는 원의 둘레(원주) 선 -->
+                <line id="unfolded-line" x1="100" y1="220" x2="100" y2="220" stroke="var(--circumference-color)" stroke-width="6" stroke-linecap="round" />
+
+                <!-- 비교용 지름 점선 가이드 그룹 -->
+                <g id="comparison-bars" opacity="0"></g>
+
+                <!-- 굴러가는 원 그룹 -->
+                <g id="moving-circle-group" transform="translate(100, 0)">
+                    <!-- 원 몸통 -->
+                    <circle id="main-circle" cx="0" cy="220" r="50" fill="none" stroke="#334155" stroke-width="4" />
+                    <!-- 원의 지름 선 (파란색) -->
+                    <line id="diameter-line" x1="-50" y1="220" x2="50" y2="220" stroke="var(--diameter-color)" stroke-width="5" />
+                    <!-- 구르는 것을 알아보기 위한 중심점 및 회전 마크 -->
+                    <circle cx="0" cy="220" r="5" fill="#334155" />
+                    <line x1="0" y1="170" x2="0" y2="220" stroke="#334155" stroke-width="2" />
+                    <!-- 시작점 표시용 빨간 점 (바닥과 닿는 지점) -->
+                    <circle cx="0" cy="220" r="6" fill="var(--circumference-color)" />
+                </g>
+            </svg>
+        </div>
+
+        <!-- 4. 실시간 수치 결과 보드 -->
+        <div class="result-board">
+            <span class="math-block"><span class="color-c">원주 (원의 둘레)</span> = <span id="res-circumference" class="color-c">314.1cm</span></span>
+            <span>÷</span>
+            <span class="math-block"><span class="color-d">지름 (원의 폭)</span> = <span id="res-diameter" class="color-d">100cm</span></span>
+            <span>=</span>
+            <span class="math-block color-p highlight-pi">약 3.14</span>
+        </div>
+
+        <!-- 5. 학생용 학습 가이드 안내 문구 -->
+        <div class="guide-text">
+            <strong>💡 스스로 발견하는 수학 규칙 :</strong>
+            <ul>
+                <li>슬라이더를 움직여 원을 아주 크게 만들거나 작게 만들어보세요. <strong>지름</strong>과 <strong>둘레</strong>의 숫자가 함께 변합니다.</li>
+                <li>원주(둘레)를 지름으로 나누면, 원이 크든 작든 언제나 똑같이 <strong class="color-p">약 3.14배</strong>가 됩니다!</li>
+                <li>원이 한 바퀴 구른 자리 아래에 나타나는 <strong class="color-d">파란색 지름 3개</strong>와 아주 조금 남는 <strong class="color-p">0.14배</strong>의 틈을 눈으로 직접 확인해보세요!</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // 요소 가져오기
+        const slider = document.getElementById('diameter-slider');
+        const diameterVal = document.getElementById('diameter-val');
+        
+        const simSvg = document.getElementById('sim-svg');
+        const unfoldedLine = document.getElementById('unfolded-line');
+        const movingCircleGroup = document.getElementById('moving-circle-group');
+        const mainCircle = document.getElementById('main-circle');
+        const diameterLine = document.getElementById('diameter-line');
+        const comparisonBars = document.getElementById('comparison-bars');
+        const rulerTicks = document.getElementById('ruler-ticks');
+        
+        const resCircumference = document.getElementById('res-circumference');
+        const resDiameter = document.getElementById('res-diameter');
+        const btnRoll = document.getElementById('btn-roll');
+
+        // 기본 변수 설정
+        const startX = 100; // 원이 구르기 시작하는 기준 X 좌표
+        let diameter = parseInt(slider.value);
+        let isAnimating = false;
+        let animationFrameId;
+
+        // 화면을 초기 상태로 셋팅 및 업데이트하는 함수
+        function updateDimensions() {
+            if (isAnimating) return;
+
+            diameter = parseInt(slider.value);
+            let radius = diameter / 2;
+            let circumference = diameter * Math.PI;
+
+            // 텍스트 수치 업데이트
+            diameterVal.textContent = diameter + "cm";
+            resDiameter.textContent = diameter + "cm";
+            resCircumference.textContent = circumference.toFixed(1) + "cm";
+
+            // 원 형태 및 위치 설정
+            mainCircle.setAttribute('r', radius);
+            mainCircle.setAttribute('cy', 220 - radius);
+            
+            diameterLine.setAttribute('x1', -radius);
+            diameterLine.setAttribute('y1', 220 - radius);
+            diameterLine.setAttribute('x2', radius);
+            diameterLine.setAttribute('y2', 220 - radius);
+
+            // 구르는 마크와 중심점 위치 맞추기 위해 중심점 y값 변경용 요소 추적 고도화
+            const elements = movingCircleGroup.children;
+            elements[2].setAttribute('cy', 220 - radius); // 센터 점
+            elements[3].setAttribute('y1', 220 - radius * 2); // 세로 스포크 바 상단
+            elements[3].setAttribute('y2', 220 - radius); // 세로 스포크 바 하단
+            elements[4].setAttribute('cy', 220); // 바닥 접점 레드포인트
+
+            // 원 그룹을 시작 지점으로 이동 및 회전 초기화
+            movingCircleGroup.setAttribute('transform', `translate(${startX}, 0) rotate(0, 0, ${220 - radius})`);
+
+            // 펼쳐진 선 및 지름 가이드 리셋
+            unfoldedLine.setAttribute('x2', startX);
+            comparisonBars.setAttribute('opacity', '0');
+            
+            // 눈금 자 그리기
+            drawRuler(radius);
+        }
+
+        // 자 눈금 그리기 (지름 크기 기준 가이드 눈금)
+        function drawRuler(radius) {
+            rulerTicks.innerHTML = '';
+            // 시작점 표시
+            createTick(startX, "시작점 (0)");
+        }
+
+        function createTick(x, label) {
+            const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            text.setAttribute('x', x);
+            text.setAttribute('y', 245);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('fill', '#64748b');
+            text.setAttribute('font-size', '12px');
+            text.setAttribute('font-weight', 'bold');
+            text.textContent = label;
+            rulerTicks.appendChild(text);
+        }
+
+        // 굴러가기 애니메이션 실행
+        function startRolling() {
+            if (isAnimating) return;
+            
+            isAnimating = true;
+            slider.disabled = true;
+            btnRoll.disabled = true;
+            comparisonBars.setAttribute('opacity', '0');
+
+            let startTime = null;
+            const duration = 2500; // 2.5초 동안 구름
+            let radius = diameter / 2;
+            let totalRollDistance = diameter * Math.PI;
+
+            function animate(timestamp) {
+                if (!startTime) startTime = timestamp;
+                let progress = (timestamp - startTime) / duration;
+
+                if (progress > 1) progress = 1;
+
+                // 실시간 이동 거리 및 회전각도 계산
+                let currentDistance = totalRollDistance * progress;
+                let currentX = startX + currentDistance;
+                let angle = progress * 360; // 1바퀴 = 360도
+
+                // 원 이동 및 회전 적용
+                movingCircleGroup.setAttribute('transform', `translate(${currentX}, 0) rotate(${angle}, 0, ${220 - radius})`);
+
+                // 바닥에 원주(둘레) 선 늘리기
+                unfoldedLine.setAttribute('x2', currentX);
+
+                if (progress < 1) {
+                    animationFrameId = requestAnimationFrame(animate);
+                } else {
+                    // 애니메이션 완료 후 지름 비교 바 등장시킴
+                    isAnimating = false;
+                    btnRoll.disabled = false;
+                    showComparison(radius);
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        // 구르기가 끝난 뒤 지름 3배와 0.14배 가이드 선을 보여주는 함수
+        function showComparison(radius) {
+            comparisonBars.innerHTML = '';
+            
+            // 지름 3개 블록 생성
+            for (let i = 0; i < 3; i++) {
+                const xPos = startX + (diameter * i);
+                
+                // 가이드 면(사각형)
+                const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                rect.setAttribute('x', xPos + 2);
+                rect.setAttribute('y', 225);
+                rect.setAttribute('width', diameter - 4);
+                rect.setAttribute('height', 12);
+                rect.setAttribute('fill', 'var(--diameter-color)');
+                rect.setAttribute('rx', '4');
+                comparisonBars.appendChild(rect);
+
+                // 가이드 글자
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute('x', xPos + (diameter / 2));
+                text.setAttribute('y', 253);
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('fill', 'var(--diameter-color)');
+                text.setAttribute('font-size', '13px');
+                text.setAttribute('font-weight', 'bold');
+                text.textContent = `지름의 ${i+1}배`;
+                comparisonBars.appendChild(text);
+            }
+
+            // 남은 자투리 0.14배 블록 생성
+            const remainderX = startX + (diameter * 3);
+            const remainderWidth = (diameter * Math.PI) - (diameter * 3);
+            
+            const remRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            remRect.setAttribute('x', remainderX);
+            remRect.setAttribute('y', 225);
+            remRect.setAttribute('width', remainderWidth);
+            remRect.setAttribute('height', 12);
+            remRect.setAttribute('fill', 'var(--pi-color)');
+            remRect.setAttribute('rx', '2');
+            comparisonBars.appendChild(remRect);
+
+            const remText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            remText.setAttribute('x', remainderX + (remainderWidth / 2) + 25); // 화살표 공간 고려 우측 배치
+            remText.setAttribute('y', 273);
+            remText.setAttribute('text-anchor', 'middle');
+            remText.setAttribute('fill', 'var(--pi-color)');
+            remText.setAttribute('font-size', '13px');
+            remText.setAttribute('font-weight', 'bold');
+            remText.textContent = `← 남은 0.14배`;
+            comparisonBars.appendChild(remText);
+
+            // 전체 가이드 투명도 보이기 애니메이션 효과 효과처럼
+            comparisonBars.setAttribute('opacity', '1');
+        }
+
+        // 제자리로 리셋
+        function resetSimulation() {
+            cancelAnimationFrame(animationFrameId);
+            isAnimating = false;
+            slider.disabled = false;
+            btnRoll.disabled = false;
+            updateDimensions();
+        }
+
+        // 이벤트 리스너 연동
+        slider.addEventListener('input', updateDimensions);
+
+        // 최초 실행 시 초기화
+        updateDimensions();
+    </script>
+</body>
+</html>
